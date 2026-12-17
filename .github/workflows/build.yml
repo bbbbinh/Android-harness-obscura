@@ -1,0 +1,32 @@
+name: Build APK
+on:
+  push:
+    paths: ['.github/workflows/build.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q AndroidHarness-hermes-obscura.zip -d src
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: android-actions/setup-android@v3
+      - name: Build
+        working-directory: src/AndroidHarness-4.0-release
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Tests (non-blocking)
+        continue-on-error: true
+        working-directory: src/AndroidHarness-4.0-release
+        run: ./gradlew :app:testDebugUnitTest --continue --no-daemon
+      - run: |
+          mkdir out
+          find src -path '*outputs/apk/debug/*.apk' -exec cp {} out/AndroidHarness-debug.apk \;
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" out/*.apk --title "Debug APK ${{ github.run_number }}"
