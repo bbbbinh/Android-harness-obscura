@@ -16,7 +16,7 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools platforms;android-37
+          packages: platform-tools
       - name: Build
         working-directory: src/AndroidHarness-4.0-release
         run: |
